@@ -1050,11 +1050,19 @@ abas.forEach(nome => {
 });
 
 /* ---------- Atalhos de teclado ---------- */
+// Usa ev.code (posição física da tecla) em vez de ev.key (caractere
+// produzido), porque em teclados Apple (Mac/iPhone/iPad) a tecla Option —
+// que faz o papel do Alt — troca o caractere gerado (ex.: Option+1 produz
+// "¡", Option+S produz "ß", Option+C produz "ç"). ev.code (ex.: "Digit1",
+// "KeyS") não muda com nenhum modificador ou layout, então o atalho
+// funciona igual no Windows/NVDA e no iPhone/iPad/VoiceOver com teclado
+// Bluetooth.
+const CODIGO_DIGITO = ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6'];
 document.addEventListener('keydown', (ev) => {
   if(!ev.altKey || ev.ctrlKey || ev.metaKey) return;
 
   // Alt + 1..6 -> trocar de aba
-  const indice = abas.findIndex((_, i) => ev.key === String(i + 1));
+  const indice = abas.findIndex((_, i) => ev.code === CODIGO_DIGITO[i]);
   if(indice !== -1){
     ev.preventDefault();
     ativarAba(abas[indice]);
@@ -1062,7 +1070,7 @@ document.addEventListener('keydown', (ev) => {
   }
 
   // Alt + S -> salvar lançamento manual (aba Lançamentos)
-  if(ev.key.toLowerCase() === 's'){
+  if(ev.code === 'KeyS'){
     const painel = document.getElementById('painelLancamentos');
     const btnSalvar = document.getElementById('btnSalvarLancamento');
     if(painel && painel.classList.contains('ativo') && btnSalvar && !btnSalvar.disabled){
@@ -1073,7 +1081,7 @@ document.addEventListener('keydown', (ev) => {
   }
 
   // Alt + C -> confirmar lançamentos do mês (aba Lançamentos)
-  if(ev.key.toLowerCase() === 'c'){
+  if(ev.code === 'KeyC'){
     const painel = document.getElementById('painelLancamentos');
     const btnConfirmar = document.getElementById('btnConfirmarMes');
     if(painel && painel.classList.contains('ativo') && btnConfirmar && btnConfirmar.style.display !== 'none'){
