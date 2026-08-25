@@ -31,6 +31,8 @@ const SCHEMA_JSON = `
 {
   "mesReferencia": "string no formato AAAA-MM (mês de referência do contracheque, campo 'Ref.') ou null",
   "dataPagamento": "string no formato AAAA-MM-DD (campo 'Dt.Pagto.') ou null",
+  "nomeEmpregador": "string ou null — a razão social da empresa empregadora, exatamente como impressa no cabeçalho do documento (geralmente perto do CNPJ)",
+  "nomeFuncionario": "string ou null — o nome completo do funcionário/titular do contracheque, exatamente como impresso no documento",
   "salario": "number ou null — o valor do campo 'Salário' do cabeçalho (salário-base contratual impresso no documento)",
   "totalProventos": "number — o total de proventos impresso na linha 'Total' do rodapé",
   "totalDescontos": "number — o total de descontos impresso na linha 'Total' do rodapé",
@@ -53,6 +55,8 @@ O documento tem duas colunas principais na tabela central: "Proventos" (valores 
 Extraia:
 - mesReferencia: o mês/ano de referência do contracheque (campo "Ref."), no formato "AAAA-MM". Se esse campo não existir claramente, infira pela "Dt.Pagto.".
 - dataPagamento: a data de pagamento ("Dt.Pagto."), no formato "AAAA-MM-DD".
+- nomeEmpregador: a razão social da empresa que emitiu o contracheque, geralmente impressa perto do CNPJ no cabeçalho. Null se não for possível identificar com confiança.
+- nomeFuncionario: o nome completo da pessoa a quem o contracheque pertence, impresso no documento (geralmente perto de um código/matrícula). Null se não for possível identificar com confiança.
 - salario: o valor do campo "Salário" no cabeçalho (o salário-base contratual, geralmente perto de "Banco/Agência/Conta"). Null se esse campo não aparecer no documento.
 - totalProventos, totalDescontos, pagamentoLiquido: os valores impressos no rodapé do documento (linha "Total" e campo "Pagamento Líquido").
 - itens: uma lista com TODAS as linhas do corpo da tabela (entre o cabeçalho de colunas e a linha "Total"), sem pular nenhuma, cada uma com codigo, descricao, tipo, quantidade e valor.

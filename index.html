@@ -344,6 +344,12 @@
 </head>
 <body>
 
+<!-- Sugestões de autocompletar, alimentadas com as listas já cadastradas no
+     Controle Financeiro (mesmo Supabase). Usadas na tela de exportação e no
+     mapeamento de categorias, em Configurações. -->
+<datalist id="datalistCategoriasFinanceiro"></datalist>
+<datalist id="datalistBancosFinanceiro"></datalist>
+
 <header class="topo">
   <div>
     <p class="eyebrow">Contracheque</p>
@@ -574,6 +580,16 @@
             <input type="date" id="revisaoDataPagamento">
           </div>
         </div>
+        <div class="linha-form" style="margin-top:12px;">
+          <div class="campo">
+            <label for="revisaoNomeEmpregador">Empregador</label>
+            <input type="text" id="revisaoNomeEmpregador" placeholder="Razão social lida no documento">
+          </div>
+          <div class="campo">
+            <label for="revisaoNomeFuncionario">Funcionário</label>
+            <input type="text" id="revisaoNomeFuncionario" placeholder="Nome lido no documento">
+          </div>
+        </div>
         <div class="tabela-scroll" style="margin-top:16px;">
           <table id="tabelaRevisaoIA">
             <thead>
@@ -604,6 +620,53 @@
           <button type="button" class="btn-perigo" id="btnCancelarRevisaoIA">Cancelar</button>
         </div>
         <p class="status-msg" id="statusRevisaoIA" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="cartao" id="cartaoExportacaoFinanceiro" style="display:none;">
+        <h2>Exportar para o Controle Financeiro</h2>
+        <p class="subtexto" id="exportacaoSubtexto"></p>
+        <div class="linha-form">
+          <div class="campo">
+            <label for="expDataOrigem">Data do lançamento</label>
+            <input type="date" id="expDataOrigem">
+          </div>
+          <div class="campo">
+            <label for="expBanco">Banco / Cartão (onde caiu o pagamento)</label>
+            <input type="text" id="expBanco" list="datalistBancosFinanceiro" placeholder="Ex.: Banco do Brasil">
+          </div>
+        </div>
+        <div class="linha-form" style="margin-top:12px;">
+          <div class="campo">
+            <label for="expCredor">Credor</label>
+            <input type="text" id="expCredor">
+          </div>
+          <div class="campo">
+            <label for="expDevedor">Devedor</label>
+            <input type="text" id="expDevedor">
+          </div>
+        </div>
+
+        <div class="tabela-scroll" style="margin-top:16px;">
+          <table id="tabelaExportacaoItens">
+            <thead>
+              <tr><th>Descrição</th><th>Tipo</th><th class="numero">Valor</th><th>Categoria no Financeiro</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="grade-resumo" style="margin-top:16px;">
+          <div class="item">
+            <div class="rotulo">Valor do lançamento (líquido)</div>
+            <div class="valor" id="expValorLiquido">—</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn-primario" id="btnConfirmarExportacao">Confirmar e enviar ao Financeiro</button>
+          <button type="button" class="btn-perigo" id="btnCancelarExportacao">Cancelar</button>
+        </div>
+        <p class="status-msg" id="statusExportacao" role="status" aria-live="polite"></p>
       </div>
 
       <div class="cartao">
@@ -654,6 +717,33 @@
     <!-- ---------- RUBRICAS ---------- -->
     <!-- ---------- CONFIGURAÇÕES ---------- -->
     <div class="painel-aba" id="painelConfig" role="tabpanel" aria-labelledby="tabConfig">
+      <div class="cartao">
+        <h2>Exportação para o Controle Financeiro</h2>
+        <p class="subtexto">Nomes padrão usados ao exportar um mês confirmado como lançamento no Controle Financeiro. O nome lido automaticamente do PDF (quando existir) tem prioridade; estes valores servem de reserva e ficam pré-preenchidos na tela de exportação, sempre editáveis.</p>
+        <form id="formConfigExportacao" novalidate>
+          <div class="linha-form">
+            <div class="campo">
+              <label for="cfgCredorPadrao">Credor padrão (normalmente você mesmo)</label>
+              <input type="text" id="cfgCredorPadrao" placeholder="Ex.: Seu nome completo">
+            </div>
+            <div class="campo">
+              <label for="cfgDevedorPadrao">Devedor padrão (empregador)</label>
+              <input type="text" id="cfgDevedorPadrao" placeholder="Ex.: Nome da empresa">
+            </div>
+          </div>
+          <button type="submit" class="btn-primario" id="btnSalvarConfigExportacao" style="margin-top:12px;">Salvar nomes padrão</button>
+        </form>
+        <p class="status-msg" id="statusConfigExportacao" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="cartao">
+        <h2>Mapeamento de categorias para o Financeiro</h2>
+        <p class="subtexto">Para cada categoria de rubrica do Contracheque, escolha qual categoria já cadastrada no Controle Financeiro deve ser usada ao exportar. Categorias sem mapeamento saem sem categoria no lançamento exportado — você pode preencher aos poucos, à medida que forem aparecendo.</p>
+        <div id="listaMapeamentoCategorias"></div>
+        <button type="button" class="btn-primario" id="btnSalvarMapeamentoCategorias" style="margin-top:12px;">Salvar mapeamento</button>
+        <p class="status-msg" id="statusMapeamentoCategorias" role="status" aria-live="polite"></p>
+      </div>
+
       <div class="cartao">
         <h2>Salário-base</h2>
         <p class="subtexto">Atualize quando houver reajuste. O histórico de valores anteriores é mantido.</p>
@@ -962,6 +1052,12 @@ let cacheRubricas = [];
 let cacheParametros = [];
 let cacheTabelasOficiais = [];
 let cacheSalarioAtual = null;
+let cacheDocumentosOficiais = [];
+let cacheConfigExportacao = null;
+let cacheCategoriaMapa = [];
+let cacheFinanceiroCategorias = [];
+let cacheFinanceiroBancos = [];
+let documentoExportacaoAtual = null;
 
 /* ---------- Utilitários ---------- */
 function formatarMoeda(valor){
@@ -979,6 +1075,16 @@ function dataParaMesLabel(dataStr){
   const [ano, mes] = dataStr.split('-');
   const nomes = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   return nomes[parseInt(mes,10)-1] + '/' + ano;
+}
+// Converte um texto em maiúsculas (comum em cabeçalho de contracheque, ex.:
+// "FABIO SCHEFFER MORAES") para Título de Caso ("Fabio Scheffer Moraes").
+// Genérico — não conhece nomes específicos de nenhuma pessoa ou empresa.
+function paraTituloDeCaso(texto){
+  if(!texto) return '';
+  return texto.trim().toLowerCase().replace(/(^|\s|\/)\S/g, letra => letra.toUpperCase());
+}
+function escaparAtributo(texto){
+  return String(texto ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 }
 
 /* ---------- Sessão / SSO vindo do hub ---------- */
@@ -1099,7 +1205,10 @@ async function carregarTudo(){
     carregarRubricas(),
     carregarOficiais(),
     carregarOriginais(),
-    carregarTabelasOficiais()
+    carregarTabelasOficiais(),
+    carregarConfigExportacao(),
+    carregarCategoriaMapa(),
+    carregarListasFinanceiro()
   ]);
   atualizarValorEventoUI();
   await carregarLancamentos();
@@ -2319,6 +2428,7 @@ async function carregarOficiais(){
   }
 
   vazio.style.display = 'none';
+  cacheDocumentosOficiais = data;
   const statusLabel = { pendente: 'Pendente', extraido: 'Extraído', confirmado: 'Confirmado', erro: 'Erro' };
   corpo.innerHTML = data.map(d => `
     <tr>
@@ -2326,10 +2436,312 @@ async function carregarOficiais(){
       <td>${d.nome_arquivo}</td>
       <td>${statusLabel[d.status_extracao] || d.status_extracao}</td>
       <td class="numero">${d.pagamento_liquido != null ? formatarMoeda(d.pagamento_liquido) : '—'}</td>
-      <td><button type="button" class="btn-perigo" data-id="${d.id}" data-acao="excluir-oficial">Excluir</button></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${botaoExportarHtml(d)}
+        <button type="button" class="btn-perigo" data-id="${d.id}" data-acao="excluir-oficial">Excluir</button>
+      </td>
     </tr>
   `).join('');
 }
+
+// Decide qual botão (ou aviso) mostrar na coluna de ações, conforme o
+// status do documento e se já existe pagamento líquido a exportar.
+function botaoExportarHtml(d){
+  if(d.status_extracao !== 'confirmado') return '';
+  if(!(d.pagamento_liquido > 0)){
+    return '<span class="vazio" style="margin:0;">Sem líquido a exportar</span>';
+  }
+  const rotulo = d.financeiro_lancamento_id ? 'Reexportar' : 'Exportar p/ Financeiro';
+  return `<button type="button" class="btn-secundario" data-id="${d.id}" data-acao="exportar-financeiro">${rotulo}</button>`;
+}
+
+/* ==================== EXPORTAÇÃO PARA O CONTROLE FINANCEIRO ==================== */
+// Tudo aqui grava direto nas tabelas financeiro_* do mesmo projeto Supabase
+// ("hubapp") — não existe API entre os dois módulos. O Controle Financeiro
+// não precisa de nenhuma mudança para receber esses lançamentos.
+
+async function carregarConfigExportacao(){
+  const { data, error } = await sb.from('contracheque_config_exportacao').select('*').maybeSingle();
+  if(error){ console.log('Erro ao carregar configuração de exportação:', error.message); return; }
+  cacheConfigExportacao = data || null;
+  document.getElementById('cfgCredorPadrao').value = data?.credor_padrao || '';
+  document.getElementById('cfgDevedorPadrao').value = data?.devedor_padrao || '';
+}
+
+document.getElementById('formConfigExportacao').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const status = document.getElementById('statusConfigExportacao');
+  const btn = document.getElementById('btnSalvarConfigExportacao');
+  const credorPadrao = document.getElementById('cfgCredorPadrao').value.trim() || null;
+  const devedorPadrao = document.getElementById('cfgDevedorPadrao').value.trim() || null;
+
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  const { data, error } = await sb.from('contracheque_config_exportacao')
+    .upsert({ user_id: usuarioAtual.id, credor_padrao: credorPadrao, devedor_padrao: devedorPadrao, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+    .select().single();
+  btn.disabled = false; btn.textContent = 'Salvar nomes padrão';
+
+  if(error){
+    status.dataset.tipo = 'erro'; status.textContent = 'Erro: ' + error.message;
+    return;
+  }
+  cacheConfigExportacao = data;
+  status.dataset.tipo = 'ok'; status.textContent = 'Nomes padrão salvos.';
+});
+
+async function carregarCategoriaMapa(){
+  const { data, error } = await sb.from('contracheque_categoria_mapa').select('*');
+  if(error){ console.log('Erro ao carregar mapeamento de categorias:', error.message); return; }
+  cacheCategoriaMapa = data || [];
+  renderizarMapeamentoCategorias();
+}
+
+function categoriaFinanceiroDe(categoriaContracheque){
+  const encontrada = cacheCategoriaMapa.find(m => m.categoria_contracheque === categoriaContracheque);
+  return encontrada ? encontrada.categoria_financeiro : '';
+}
+
+function renderizarMapeamentoCategorias(){
+  const container = document.getElementById('listaMapeamentoCategorias');
+  container.innerHTML = Object.keys(ROTULOS_CATEGORIA).map(chave => `
+    <div class="campo" style="margin-top:10px;">
+      <label for="mapa-${chave}">${ROTULOS_CATEGORIA[chave]}</label>
+      <input type="text" id="mapa-${chave}" data-categoria-contracheque="${chave}"
+             list="datalistCategoriasFinanceiro"
+             value="${escaparAtributo(categoriaFinanceiroDe(chave))}"
+             placeholder="Categoria no Financeiro (opcional)">
+    </div>
+  `).join('');
+}
+
+document.getElementById('btnSalvarMapeamentoCategorias').addEventListener('click', async () => {
+  const status = document.getElementById('statusMapeamentoCategorias');
+  const btn = document.getElementById('btnSalvarMapeamentoCategorias');
+  const linhas = Array.from(document.querySelectorAll('#listaMapeamentoCategorias input'));
+
+  const registros = linhas
+    .map(input => ({
+      user_id: usuarioAtual.id,
+      categoria_contracheque: input.dataset.categoriaContracheque,
+      categoria_financeiro: input.value.trim()
+    }))
+    .filter(r => r.categoria_financeiro !== '');
+
+  btn.disabled = true; btn.textContent = 'Salvando…';
+
+  // Remove do banco os mapeamentos que o usuário esvaziou, e grava/atualiza o resto.
+  const chavesComValor = registros.map(r => r.categoria_contracheque);
+  const chavesParaRemover = Object.keys(ROTULOS_CATEGORIA).filter(c => !chavesComValor.includes(c));
+  if(chavesParaRemover.length > 0){
+    await sb.from('contracheque_categoria_mapa').delete()
+      .eq('user_id', usuarioAtual.id).in('categoria_contracheque', chavesParaRemover);
+  }
+
+  let erro = null;
+  if(registros.length > 0){
+    const { error } = await sb.from('contracheque_categoria_mapa')
+      .upsert(registros, { onConflict: 'user_id,categoria_contracheque' });
+    erro = error;
+  }
+
+  btn.disabled = false; btn.textContent = 'Salvar mapeamento';
+
+  if(erro){
+    status.dataset.tipo = 'erro'; status.textContent = 'Erro: ' + erro.message;
+    return;
+  }
+  status.dataset.tipo = 'ok'; status.textContent = 'Mapeamento salvo.';
+  await carregarCategoriaMapa();
+});
+
+// Lê as listas de Categoria e Banco já cadastradas pelo usuário no Controle
+// Financeiro (mesmo projeto Supabase), só para alimentar os <datalist> de
+// sugestão — não é preciso nenhuma mudança no Financeiro para isso funcionar.
+async function carregarListasFinanceiro(){
+  const { data, error } = await sb.from('financeiro_opcoes_listas')
+    .select('campo,valor').in('campo', ['categoria','banco']);
+  if(error){ console.log('Erro ao carregar listas do Financeiro:', error.message); return; }
+
+  cacheFinanceiroCategorias = (data || []).filter(r => r.campo === 'categoria').map(r => r.valor).sort((a,b) => a.localeCompare(b,'pt-BR'));
+  cacheFinanceiroBancos = (data || []).filter(r => r.campo === 'banco').map(r => r.valor).sort((a,b) => a.localeCompare(b,'pt-BR'));
+
+  document.getElementById('datalistCategoriasFinanceiro').innerHTML =
+    cacheFinanceiroCategorias.map(v => `<option value="${escaparAtributo(v)}">`).join('');
+  document.getElementById('datalistBancosFinanceiro').innerHTML =
+    cacheFinanceiroBancos.map(v => `<option value="${escaparAtributo(v)}">`).join('');
+}
+
+// Abre a tela de exportação para um documento oficial confirmado, já com
+// data, banco, credor, devedor e a categoria de cada item pré-preenchidos.
+async function abrirExportacaoFinanceiro(documentoId){
+  const doc = cacheDocumentosOficiais.find(d => d.id === documentoId);
+  const status = document.getElementById('statusExportacao');
+  if(!doc) return;
+
+  if(doc.financeiro_lancamento_id){
+    const confirmaSubstituir = confirm(
+      'Este mês já foi exportado para o Controle Financeiro em ' +
+      new Date(doc.financeiro_exportado_em).toLocaleString('pt-BR') +
+      '. Ao confirmar de novo, o lançamento anterior será excluído e substituído por um novo. Deseja continuar?'
+    );
+    if(!confirmaSubstituir) return;
+  }
+
+  const { data: itensOficiais, error } = await sb.from('contracheque_itens_oficiais')
+    .select('*').eq('documento_id', documentoId);
+  if(error){
+    alert('Erro ao carregar os itens deste mês: ' + error.message);
+    return;
+  }
+
+  documentoExportacaoAtual = doc;
+
+  const cartao = document.getElementById('cartaoExportacaoFinanceiro');
+  document.getElementById('exportacaoSubtexto').textContent =
+    'Mês de referência: ' + dataParaMesLabel(doc.mes_referencia) + '. Confira tudo antes de confirmar — o lançamento é criado já como Pago.';
+  document.getElementById('expDataOrigem').value = doc.data_pagamento || '';
+  document.getElementById('expBanco').value = cacheConfigExportacao?.banco_padrao || '';
+  document.getElementById('expCredor').value = paraTituloDeCaso(doc.nome_funcionario) || cacheConfigExportacao?.credor_padrao || '';
+  document.getElementById('expDevedor').value = paraTituloDeCaso(doc.nome_empregador) || cacheConfigExportacao?.devedor_padrao || '';
+  document.getElementById('expValorLiquido').textContent = formatarMoeda(doc.pagamento_liquido);
+
+  const corpo = document.querySelector('#tabelaExportacaoItens tbody');
+  corpo.innerHTML = itensOficiais.map((item, idx) => {
+    const rubrica = item.rubrica_codigo ? cacheRubricas.find(r => r.codigo === item.rubrica_codigo) : null;
+    const categoriaContracheque = rubrica ? rubrica.categoria : (item.tipo === 'provento' ? 'outros_proventos' : 'outros_descontos');
+    const categoriaSugerida = categoriaFinanceiroDe(categoriaContracheque);
+    const valorAssinado = item.tipo === 'desconto' ? -Math.abs(item.valor) : Math.abs(item.valor);
+    return `
+      <tr data-idx="${idx}" data-tipo="${item.tipo}" data-valor="${valorAssinado}" data-descricao="${escaparAtributo(item.descricao)}">
+        <td>${item.descricao}</td>
+        <td><span class="badge badge-${item.tipo}">${item.tipo === 'provento' ? 'Provento' : 'Desconto'}</span></td>
+        <td class="numero">${formatarMoeda(valorAssinado)}</td>
+        <td><input type="text" class="exp-categoria-item" list="datalistCategoriasFinanceiro" value="${escaparAtributo(categoriaSugerida)}" style="width:100%;"></td>
+      </tr>
+    `;
+  }).join('');
+
+  status.dataset.tipo = ''; status.textContent = '';
+  cartao.style.display = 'block';
+  cartao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+document.querySelector('#tabelaOficiais tbody').addEventListener('click', async (ev) => {
+  const btnExportar = ev.target.closest('button[data-acao="exportar-financeiro"]');
+  if(btnExportar){ await abrirExportacaoFinanceiro(btnExportar.dataset.id); return; }
+});
+
+document.getElementById('btnCancelarExportacao').addEventListener('click', () => {
+  document.getElementById('cartaoExportacaoFinanceiro').style.display = 'none';
+  documentoExportacaoAtual = null;
+});
+
+document.getElementById('btnConfirmarExportacao').addEventListener('click', async () => {
+  const status = document.getElementById('statusExportacao');
+  const btn = document.getElementById('btnConfirmarExportacao');
+  if(!documentoExportacaoAtual) return;
+
+  const dataOrigem = document.getElementById('expDataOrigem').value;
+  const banco = document.getElementById('expBanco').value.trim();
+  const credor = document.getElementById('expCredor').value.trim();
+  const devedor = document.getElementById('expDevedor').value.trim();
+
+  if(!dataOrigem){
+    status.dataset.tipo = 'erro'; status.textContent = 'Informe a data do lançamento.';
+    return;
+  }
+  if(!banco){
+    status.dataset.tipo = 'erro'; status.textContent = 'Informe o banco/cartão.';
+    return;
+  }
+
+  const linhasItens = Array.from(document.querySelectorAll('#tabelaExportacaoItens tbody tr'));
+  const itensParaSalvar = linhasItens.map((tr, idx) => ({
+    valor: parseFloat(tr.dataset.valor) || 0,
+    categoria: tr.querySelector('.exp-categoria-item').value.trim() || null,
+    descricao: tr.dataset.descricao || null,
+    ordem: idx
+  }));
+
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  status.dataset.tipo = ''; status.textContent = '';
+
+  // Reexportação: exclui o lançamento anterior antes de criar o novo
+  // (os itens são removidos automaticamente por ON DELETE CASCADE).
+  if(documentoExportacaoAtual.financeiro_lancamento_id){
+    const { error: erroExcluir } = await sb.from('financeiro_lancamentos')
+      .delete()
+      .eq('id', documentoExportacaoAtual.financeiro_lancamento_id)
+      .eq('user_id', usuarioAtual.id);
+    if(erroExcluir){
+      btn.disabled = false; btn.textContent = 'Confirmar e enviar ao Financeiro';
+      status.dataset.tipo = 'erro';
+      status.textContent = 'Erro ao substituir o lançamento anterior: ' + erroExcluir.message;
+      return;
+    }
+  }
+
+  const { data: novoLancamento, error: erroLancamento } = await sb.from('financeiro_lancamentos').insert({
+    user_id: usuarioAtual.id,
+    data_origem: dataOrigem,
+    valor: documentoExportacaoAtual.pagamento_liquido,
+    banco, credor: credor || null, devedor: devedor || null,
+    pago: true
+  }).select().single();
+
+  if(erroLancamento){
+    btn.disabled = false; btn.textContent = 'Confirmar e enviar ao Financeiro';
+    status.dataset.tipo = 'erro';
+    status.textContent = 'Erro ao criar o lançamento no Financeiro: ' + erroLancamento.message +
+      (erroLancamento.message.includes('row-level security') ? ' (confira se o módulo Financeiro está habilitado para sua conta)' : '');
+    return;
+  }
+
+  const itensComFk = itensParaSalvar.map(i => ({ ...i, lancamento_id: novoLancamento.id, user_id: usuarioAtual.id }));
+  const { error: erroItens } = await sb.from('financeiro_itens_lancamento').insert(itensComFk);
+
+  if(erroItens){
+    btn.disabled = false; btn.textContent = 'Confirmar e enviar ao Financeiro';
+    status.dataset.tipo = 'erro';
+    status.textContent = 'Lançamento criado, mas houve erro ao salvar os itens: ' + erroItens.message;
+    return;
+  }
+
+  // Registra novas opções (banco/credor/devedor/categorias) no Financeiro,
+  // para que fiquem disponíveis como sugestão em lançamentos futuros —
+  // mesmo padrão já usado pelo próprio Financeiro ao migrar/importar dados.
+  const categoriasUsadas = [...new Set(itensParaSalvar.map(i => i.categoria).filter(Boolean))];
+  const opcoesParaRegistrar = [
+    { campo: 'banco', valor: banco },
+    ...(credor ? [{ campo: 'credor', valor: credor }] : []),
+    ...(devedor ? [{ campo: 'devedor', valor: devedor }] : []),
+    ...categoriasUsadas.map(valor => ({ campo: 'categoria', valor }))
+  ];
+  for(const opcao of opcoesParaRegistrar){
+    await sb.from('financeiro_opcoes_listas').upsert(
+      { user_id: usuarioAtual.id, campo: opcao.campo, valor: opcao.valor },
+      { onConflict: 'user_id,campo,valor', ignoreDuplicates: true }
+    );
+  }
+
+  await sb.from('contracheque_documentos_oficiais').update({
+    financeiro_lancamento_id: novoLancamento.id,
+    financeiro_exportado_em: new Date().toISOString()
+  }).eq('id', documentoExportacaoAtual.id);
+
+  // Lembra banco/credor/devedor para a próxima exportação.
+  await sb.from('contracheque_config_exportacao').upsert(
+    { user_id: usuarioAtual.id, banco_padrao: banco, credor_padrao: credor || null, devedor_padrao: devedor || null, updated_at: new Date().toISOString() },
+    { onConflict: 'user_id' }
+  );
+
+  btn.disabled = false; btn.textContent = 'Confirmar e enviar ao Financeiro';
+  document.getElementById('cartaoExportacaoFinanceiro').style.display = 'none';
+  documentoExportacaoAtual = null;
+  await carregarConfigExportacao();
+  await carregarListasFinanceiro();
+  await carregarOficiais();
+});
 
 async function carregarOriginais(){
   const { data, error } = await sb
@@ -2514,6 +2926,8 @@ function abrirRevisaoIA(resultado, mesInput){
   provedorTexto.textContent = 'Lido automaticamente (' + (resultado._provedor === 'gemini' ? 'Gemini' : 'Anthropic') + '). Confira cada linha antes de salvar — a IA pode errar.';
   document.getElementById('revisaoMes').value = resultado.mesReferencia || mesInput;
   document.getElementById('revisaoDataPagamento').value = resultado.dataPagamento || '';
+  document.getElementById('revisaoNomeEmpregador').value = resultado.nomeEmpregador || '';
+  document.getElementById('revisaoNomeFuncionario').value = resultado.nomeFuncionario || '';
   document.getElementById('revisaoTotalProventos').value = resultado.totalProventos ?? '';
   document.getElementById('revisaoTotalDescontos').value = resultado.totalDescontos ?? '';
   document.getElementById('revisaoPagamentoLiquido').value = resultado.pagamentoLiquido ?? '';
@@ -2624,8 +3038,14 @@ document.getElementById('btnConfirmarRevisaoIA').addEventListener('click', async
   }
 
   const mesRevisao = document.getElementById('revisaoMes').value;
+  const dataPagamentoRevisao = document.getElementById('revisaoDataPagamento').value;
+  const nomeEmpregadorRevisao = document.getElementById('revisaoNomeEmpregador').value.trim();
+  const nomeFuncionarioRevisao = document.getElementById('revisaoNomeFuncionario').value.trim();
   const { error: erroUpdate } = await sb.from('contracheque_documentos_oficiais').update({
     mes_referencia: mesRevisao ? mesParaData(mesRevisao) : documentoRevisaoAtual.mes_referencia,
+    data_pagamento: dataPagamentoRevisao || null,
+    nome_empregador: nomeEmpregadorRevisao || null,
+    nome_funcionario: nomeFuncionarioRevisao || null,
     total_proventos: totalProventos,
     total_descontos: totalDescontos,
     pagamento_liquido: pagamentoLiquido,
