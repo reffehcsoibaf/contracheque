@@ -345,10 +345,10 @@
 <body>
 
 <!-- Sugestões de autocompletar, alimentadas com as listas já cadastradas no
-     Controle Financeiro (mesmo Supabase). Usadas na tela de exportação e no
-     mapeamento de categorias, em Configurações. -->
+     Controle Financeiro (mesmo Supabase). Usada no mapeamento de categorias,
+     em Configurações (a tela de exportação usa <select> com essas mesmas
+     listas, ver carregarListasFinanceiro). -->
 <datalist id="datalistCategoriasFinanceiro"></datalist>
-<datalist id="datalistBancosFinanceiro"></datalist>
 
 <header class="topo">
   <div>
@@ -632,7 +632,9 @@
           </div>
           <div class="campo">
             <label for="expBanco">Banco / Cartão (onde caiu o pagamento)</label>
-            <input type="text" id="expBanco" list="datalistBancosFinanceiro" placeholder="Ex.: Banco do Brasil">
+            <select id="expBanco">
+              <option value="">Selecione o banco/cartão…</option>
+            </select>
           </div>
         </div>
         <div class="linha-form" style="margin-top:12px;">
@@ -2565,10 +2567,12 @@ async function carregarListasFinanceiro(){
   cacheFinanceiroCategorias = (data || []).filter(r => r.campo === 'categoria').map(r => r.valor).sort((a,b) => a.localeCompare(b,'pt-BR'));
   cacheFinanceiroBancos = (data || []).filter(r => r.campo === 'banco').map(r => r.valor).sort((a,b) => a.localeCompare(b,'pt-BR'));
 
+  // Categoria mapa (config de mapeamento padrão) continua com datalist —
+  // é um campo de configuração à parte, não o formulário de exportação.
   document.getElementById('datalistCategoriasFinanceiro').innerHTML =
     cacheFinanceiroCategorias.map(v => `<option value="${escaparAtributo(v)}">`).join('');
-  document.getElementById('datalistBancosFinanceiro').innerHTML =
-    cacheFinanceiroBancos.map(v => `<option value="${escaparAtributo(v)}">`).join('');
+  document.getElementById('expBanco').innerHTML = '<option value="">Selecione o banco/cartão…</option>' +
+    cacheFinanceiroBancos.map(v => `<option value="${escaparAtributo(v)}">${escaparAtributo(v)}</option>`).join('');
 }
 
 // Abre a tela de exportação para um documento oficial confirmado, já com
@@ -2616,7 +2620,12 @@ async function abrirExportacaoFinanceiro(documentoId){
         <td>${item.descricao}</td>
         <td><span class="badge badge-${item.tipo}">${item.tipo === 'provento' ? 'Provento' : 'Desconto'}</span></td>
         <td class="numero">${formatarMoeda(valorAssinado)}</td>
-        <td><input type="text" class="exp-categoria-item" list="datalistCategoriasFinanceiro" value="${escaparAtributo(categoriaSugerida)}" style="width:100%;"></td>
+        <td>
+          <select class="exp-categoria-item" style="width:100%;">
+            <option value="">Sem categoria</option>
+            ${cacheFinanceiroCategorias.map(c => `<option value="${escaparAtributo(c)}"${c === categoriaSugerida ? ' selected' : ''}>${escaparAtributo(c)}</option>`).join('')}
+          </select>
+        </td>
       </tr>
     `;
   }).join('');
