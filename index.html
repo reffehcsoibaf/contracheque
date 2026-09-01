@@ -550,7 +550,7 @@
     <div class="painel-aba" id="painelOficial" role="tabpanel" aria-labelledby="tabOficial">
       <div class="cartao">
         <h2>Enviar contracheque oficial</h2>
-        <p class="subtexto">Faça o upload do PDF emitido pela empresa para comparar com os lançamentos do mês.</p>
+        <p class="subtexto">Faça o upload do PDF emitido pela empresa para comparar com os lançamentos do mês, ou cole o arquivo com Ctrl+V em qualquer lugar desta aba.</p>
         <form id="formUploadOficial" novalidate>
           <div class="linha-form">
             <div class="campo">
@@ -1143,7 +1143,10 @@ document.getElementById('btnSair').addEventListener('click', async () => {
 /* ---------- Abas ---------- */
 const abas = ['Lancamentos','Resumo','Oficial','Originais','Config'];
 
+let abaAtualContracheque = 'Lancamentos';
+
 function ativarAba(nome){
+  abaAtualContracheque = nome;
   abas.forEach(outra => {
     const btnOutra = document.getElementById('tab' + outra);
     const painelOutra = document.getElementById('painel' + outra);
@@ -1155,6 +1158,53 @@ function ativarAba(nome){
 
 abas.forEach(nome => {
   document.getElementById('tab' + nome).addEventListener('click', () => ativarAba(nome));
+});
+
+// ═══════════════════════════════════════════════════
+//  COLAR ARQUIVO (Ctrl+V) — mesma lógica do Controle Financeiro e do
+//  Saúde: a pessoa copia o PDF (Ctrl+C no Explorer) e cola direto na
+//  aba "Contracheque oficial", sem precisar salvar em algum lugar
+//  antes. Funciona com o foco em qualquer lugar da aba, não só no
+//  campo de arquivo — importante pro NVDA.
+//
+//  O campo oficialArquivo só é lido no momento do envio do formulário,
+//  então colar não dispara upload imediato: basta atribuir o arquivo
+//  colado ao input, como se tivesse sido selecionado pelo seletor, e o
+//  fluxo normal de envio cuida do resto.
+//
+//  Só existe um campo de arquivo no app (o do PDF oficial); nas demais
+//  abas, colar um arquivo apenas avisa que é preciso trocar de aba.
+// ═══════════════════════════════════════════════════
+function extrairArquivoDoClipboardContracheque(clipboardData){
+  if(!clipboardData) return null;
+  if(clipboardData.files && clipboardData.files.length > 0) return clipboardData.files[0];
+  if(clipboardData.items){
+    for(const item of clipboardData.items){
+      if(item.kind === 'file'){
+        const arquivo = item.getAsFile();
+        if(arquivo) return arquivo;
+      }
+    }
+  }
+  return null;
+}
+
+document.addEventListener('paste', function(e){
+  const bruto = extrairArquivoDoClipboardContracheque(e.clipboardData);
+  if(!bruto) return; // não é arquivo: deixa o paste de texto seguir normal
+
+  const status = document.getElementById('statusOficial');
+  if(abaAtualContracheque !== 'Oficial'){
+    if(status){ status.dataset.tipo = 'erro'; status.textContent = 'Vá para a aba "Contracheque oficial" para colar um arquivo.'; }
+    return;
+  }
+
+  e.preventDefault();
+  const input = document.getElementById('oficialArquivo');
+  const dt = new DataTransfer();
+  dt.items.add(bruto);
+  input.files = dt.files;
+  if(status){ status.dataset.tipo = ''; status.textContent = 'Arquivo "' + bruto.name + '" anexado. Confira o mês e clique em Enviar documento.'; }
 });
 
 /* ---------- Atalhos de teclado ---------- */
