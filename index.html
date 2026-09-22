@@ -2982,7 +2982,7 @@ function abrirRevisaoIA(resultado, mesInput){
   const corpo = document.querySelector('#tabelaRevisaoIA tbody');
   const provedorTexto = document.getElementById('revisaoProvedorTexto');
 
-  provedorTexto.textContent = 'Lido automaticamente (' + (resultado._provedor === 'gemini' ? 'Gemini' : 'Anthropic') + '). Confira cada linha antes de salvar — a IA pode errar.';
+  provedorTexto.textContent = 'Lido automaticamente (' + ({ gemini: 'Gemini', 'workers-ai': 'Cloudflare Workers AI', anthropic: 'Anthropic' }[resultado._provedor] || 'IA') + '). Confira cada linha antes de salvar — a IA pode errar.';
   document.getElementById('revisaoMes').value = resultado.mesReferencia || mesInput;
   document.getElementById('revisaoDataPagamento').value = resultado.dataPagamento || '';
   document.getElementById('revisaoNomeEmpregador').value = resultado.nomeEmpregador || '';
