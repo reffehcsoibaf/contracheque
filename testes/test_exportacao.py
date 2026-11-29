@@ -49,6 +49,18 @@ def documento(b, **extra):
 RUBRICAS = [dict(codigo="001", categoria="salario_base")]
 
 
+def test_saldo_devedor_entra_na_exportacao_e_soma_o_liquido():
+    from contracheque import resumos
+    b = Banco()
+    doc = documento(b)
+    b.salvar(ITE, dict(documento_id=doc["id"], descricao="Saldo dev. mês anterior",
+                       tipo="desconto", valor=300, rubrica_codigo="563"))
+    rubricas = RUBRICAS + [dict(codigo="563", categoria="saldo_devedor")]
+    itens = exportacao.itens_para_exportar(b, doc, rubricas)
+    assert sorted(i["descricao"] for i in itens) == ["INSS", "Saldo dev. mês anterior", "Salário"]
+    assert "saldo_devedor" in dict(resumos.ROTULOS_CATEGORIA)
+
+
 def test_titulo_como_o_site():
     assert exportacao.titulo("JOSE DA SILVA") == "Jose Da Silva"
     assert exportacao.titulo("empresa x / filial") == "Empresa X / Filial"

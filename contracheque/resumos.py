@@ -14,6 +14,7 @@ ROTULOS_CATEGORIA = (
     ("mensalidade_associativa", "Mensalidade sindical / associativa"),
     ("emprestimo_consignado", "Empréstimo consignado"),
     ("falta_atraso", "Falta / atraso"),
+    ("saldo_devedor", "Saldo devedor"),
     ("outros_proventos", "Outros proventos"),
     ("outros_descontos", "Outros descontos"))
 
