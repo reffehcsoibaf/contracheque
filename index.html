@@ -2001,6 +2001,8 @@ async function atualizarCalculoAutomatico(lancamentosDoMes){
   (lancamentosDoMes || []).forEach(l => {
     if(l.valor_calculado == null) return;
     const rub = cacheRubricas.find(r => r.codigo === l.rubrica_codigo);
+    // Saldo devedor não é remuneração: fica fora da base tributável (INSS/IRRF).
+    if(rub && rub.categoria === 'saldo_devedor') return;
     if(!rub || rub.tipo === 'provento') proventosLancados += Number(l.valor_calculado);
   });
   const baseBruta = Number(cacheSalarioAtual.valor) + proventosLancados;
