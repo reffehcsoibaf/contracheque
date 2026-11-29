@@ -6,6 +6,13 @@
 --
 -- Todas as tabelas seguem o padrão dos demais módulos: RLS com
 -- auth.uid() = user_id AND modulo_habilitado('contracheque').
+--
+-- Atualizado em 29/11/2026 comparando com o banco real: as definições das
+-- tabelas abaixo já trazem todas as colunas atuais (inclusive as que vieram
+-- por migração) e foram acrescentadas contracheque_categoria_mapa e
+-- contracheque_config_exportacao (exportação para o Controle Financeiro).
+-- Os blocos "alter table ... add column if not exists" mais abaixo ficam só
+-- para bancos antigos.
 
 create table if not exists public.contracheque_salario_base (
   id uuid primary key default gen_random_uuid(),
@@ -52,6 +59,14 @@ create table if not exists public.contracheque_rubricas_catalogo (
   ativo boolean not null default true,
   origem text not null default 'manual' check (origem in ('manual','ia')),
   created_at timestamptz not null default now(),
+  categoria text not null check (categoria in (
+    'salario_base','inss','irrf','decimo_terceiro','ferias','adiantamento',
+    'adicional_insalubridade','adicional_tempo_servico','atestado_afastamento',
+    'bonificacao','reembolso','plano_saude','vale_refeicao_alimentacao',
+    'mensalidade_associativa','emprestimo_consignado','falta_atraso',
+    'saldo_devedor','outros_proventos','outros_descontos')),
+  lancamento_recorrente boolean not null default false,
+  unidade_calculo text check (unidade_calculo in ('valor_fixo_evento','salario_por_dia','salario_por_hora','sem_calculo')),
   unique (user_id, codigo)
 );
 
@@ -65,7 +80,8 @@ create table if not exists public.contracheque_lancamentos_mes (
   valor_calculado numeric,
   observacoes text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  data_evento date
 );
 
 create table if not exists public.contracheque_documentos_oficiais (
@@ -78,7 +94,14 @@ create table if not exists public.contracheque_documentos_oficiais (
   total_proventos numeric,
   total_descontos numeric,
   pagamento_liquido numeric,
-  criado_em timestamptz not null default now()
+  criado_em timestamptz not null default now(),
+  data_pagamento date,
+  nome_empregador text,
+  nome_funcionario text,
+  -- Vínculo com a exportação para o Controle Financeiro (id do lançamento
+  -- em financeiro_lancamentos, que é bigint).
+  financeiro_lancamento_id bigint,
+  financeiro_exportado_em timestamptz
 );
 
 create table if not exists public.contracheque_itens_oficiais (
@@ -121,6 +144,28 @@ create table if not exists public.contracheque_meses_confirmados (
   unique (user_id, mes_referencia)
 );
 
+-- ---- Exportação para o Controle Financeiro ----
+-- Mapa "categoria do contracheque" -> "categoria do Financeiro", lembrado
+-- entre exportações.
+create table if not exists public.contracheque_categoria_mapa (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  categoria_contracheque text not null,
+  categoria_financeiro text not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, categoria_contracheque)
+);
+
+-- Últimos banco, credor e devedor usados na exportação (uma linha por usuário).
+create table if not exists public.contracheque_config_exportacao (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  credor_padrao text,
+  devedor_padrao text,
+  banco_padrao text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- ---- RLS: contracheque_* ----
 -- Padrão real aplicado em produção: UMA policy "for all" por tabela
 -- (em vez de 4 policies separadas select/insert/update/delete, como em
@@ -134,6 +179,8 @@ alter table public.contracheque_documentos_oficiais enable row level security;
 alter table public.contracheque_itens_oficiais enable row level security;
 alter table public.contracheque_divergencias enable row level security;
 alter table public.contracheque_meses_confirmados enable row level security;
+alter table public.contracheque_categoria_mapa enable row level security;
+alter table public.contracheque_config_exportacao enable row level security;
 
 drop policy if exists "contracheque_salario_base: somente o proprio usuario" on public.contracheque_salario_base;
 create policy "contracheque_salario_base: somente o proprio usuario"
@@ -186,6 +233,18 @@ create policy "contracheque_divergencias: somente o proprio usuario"
 drop policy if exists "contracheque_meses_confirmados: somente o proprio usuario" on public.contracheque_meses_confirmados;
 create policy "contracheque_meses_confirmados: somente o proprio usuario"
   on public.contracheque_meses_confirmados for all
+  using (auth.uid() = user_id and public.modulo_habilitado('contracheque'))
+  with check (auth.uid() = user_id and public.modulo_habilitado('contracheque'));
+
+drop policy if exists "contracheque_categoria_mapa: somente o proprio usuario" on public.contracheque_categoria_mapa;
+create policy "contracheque_categoria_mapa: somente o proprio usuario"
+  on public.contracheque_categoria_mapa for all
+  using (auth.uid() = user_id and public.modulo_habilitado('contracheque'))
+  with check (auth.uid() = user_id and public.modulo_habilitado('contracheque'));
+
+drop policy if exists "contracheque_config_exportacao: somente o proprio usuario" on public.contracheque_config_exportacao;
+create policy "contracheque_config_exportacao: somente o proprio usuario"
+  on public.contracheque_config_exportacao for all
   using (auth.uid() = user_id and public.modulo_habilitado('contracheque'))
   with check (auth.uid() = user_id and public.modulo_habilitado('contracheque'));
 
