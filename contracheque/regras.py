@@ -117,6 +117,8 @@ def calcular_automatico(salario, lancamentos, rubricas, tabelas, parametros, hoj
         if l.get("valor_calculado") is None:
             continue
         rub = por_codigo.get(l.get("rubrica_codigo"))
+        if rub and rub.get("categoria") == "saldo_devedor":
+            continue  # saldo devedor não é remuneração: fora da base tributável
         if rub is None or rub["tipo"] == "provento":
             proventos += float(l["valor_calculado"])
     base = float(salario) + proventos

@@ -63,6 +63,17 @@ def test_calculo_automatico_completo_e_isencao():
     assert r.salario_minimo == 1600 and r.insalubridade == 320
 
 
+def test_saldo_devedor_fica_fora_da_base_tributavel():
+    rubricas = [dict(codigo="P", tipo="provento", categoria="salario_base"),
+                dict(codigo="S", tipo="provento", categoria="saldo_devedor")]
+    lanc = [dict(rubrica_codigo="P", valor_calculado=500),
+            dict(rubrica_codigo="S", valor_calculado=5000)]
+    r = regras.calcular_automatico(3000, lanc, rubricas, INSS + IRRF, PARAMS, "2026-06-01")
+    assert r.base_bruta == 3500
+    # o resumo do mês (conferência com o oficial) continua somando tudo
+    assert regras.resumo_mes(lanc, rubricas)[0] == 5500
+
+
 def test_reducao_parcial_acima_do_teto_de_isencao():
     r = regras.calcular_automatico(6000, [], [], INSS + IRRF, PARAMS, "2026-06-01")
     base_irrf = 6000 - (6000 * 0.2 - 100)
