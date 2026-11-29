@@ -1,0 +1,15 @@
+# Versão 2026.11.29.0
+Primeira versão do Contracheque para Windows.
+
+Abas:
+Lançamentos do mês, Resumo, Contracheque oficial, Contracheques originais e Configurações, como no site, com os mesmos dados.
+
+Contracheque oficial:
+Envio do PDF, leitura pela inteligência artificial, revisão dos itens e exportação para o Controle Financeiro.
+
+Sem internet:
+Tudo é gravado neste computador e enviado ao site quando houver conexão.
+
+Instalação e atualização:
+Instalador com os botões Instalar, Cópia portátil, Guia de uso e Fechar.
+Avisa quando há versão nova e atualiza sem mexer nos dados.

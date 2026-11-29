@@ -1,0 +1,61 @@
+# Primeiros passos
+O Contracheque para Windows usa os mesmos dados do site. O que você faz aqui aparece lá, e o que você faz lá aparece aqui.
+
+Na primeira vez, use Menu, Sincronização, Entrar com o Google. O login abre no navegador do Windows; ao terminar, volte para o programa, com Alt+Tab se preciso. Depois disso, ele abre direto, mesmo sem internet. Sem conta, os dados ficam só neste computador.
+
+O programa funciona com leitor de tela e também com mouse. Nenhuma função abre caixa de mensagem que prenda o foco: os avisos vão para a barra de status e são falados.
+
+Para navegar:
+Alt abre o Menu. Os assuntos ficam em submenus, que abrem com a seta para a direita.
+Alt+1 a Alt+5 vão direto para cada aba.
+Ctrl+Tab e Ctrl+Shift+Tab passam de aba em aba.
+F1 abre este guia.
+
+# Instalar, cópia portátil e atualizar
+Ao abrir o arquivo baixado, a primeira tela tem os botões Instalar, Cópia portátil, Guia de uso e Fechar.
+
+Instalar copia o programa para o computador, sem precisar de administrador, e cria os atalhos que você escolher. Os dados ficam na pasta do seu usuário do Windows. Para desinstalar, use Aplicativos instalados, nas configurações do Windows. O programa pergunta se apaga também a cópia dos dados deste computador; os dados online continuam guardados.
+
+Cópia portátil cria, no lugar que você escolher, uma pasta com o programa e uma pasta dados ao lado dele. Tudo fica nessa pasta, que pode ir em um pendrive. O login fica preso à conta do Windows em que foi feito: em outro computador, será preciso entrar de novo.
+
+Ao abrir, o programa verifica se há versão nova e mostra as novidades. Baixar e instalar fecha o programa, troca os arquivos e abre de novo. Alterações ainda não enviadas continuam guardadas. Não avisar mais nesta versão deixa de avisar até sair outra. A qualquer momento, use Menu, Ajuda, Verificar atualizações.
+
+# Lançamentos do mês (Alt+1)
+Mostra o mês escolhido. Ctrl+PgUp e Ctrl+PgDn mudam de mês. Em "Ir ao mês" você digita mm/aaaa.
+
+Na lista de lançamentos: Ctrl+N cria, Ctrl+E ou Enter edita, Delete exclui. Cada lançamento é uma rubrica do seu catálogo (salário, hora extra, falta, atraso, refeição...) com quantidade e valor calculado pelas regras e pelos parâmetros das Configurações.
+
+Ctrl+M confirma o mês, depois de conferir com o contracheque oficial, ou reabre um mês já confirmado. Mês confirmado fica só para leitura.
+
+Abaixo da lista, o texto "Itens do contracheque oficial" mostra, lado a lado, o que o documento oficial trouxe para o mesmo mês. É por ali que você compara o seu cálculo com o oficial.
+
+# Resumo (Alt+2)
+Texto com o resumo do mês: proventos, descontos, INSS, IRRF e líquido estimado, calculados com as tabelas oficiais vigentes.
+
+# Contracheque oficial (Alt+3)
+Aqui ficam os PDFs do contracheque oficial.
+
+Enviar PDF: escolha o arquivo. O programa o envia, pede a leitura à inteligência artificial e abre a revisão. O mês usado para o documento novo é o que está na aba 1; você pode mudá-lo na revisão. Tudo roda em segundo plano, com aviso falado, e os botões ficam desligados até terminar.
+
+Revisar itens: abre os campos do documento (mês, data de pagamento, empregador, funcionário, totais) e a lista de itens, com Adicionar, Editar e Remover. A IA pode errar: confira cada linha. Código que não está nas suas rubricas aparece como "código novo". Totais em branco viram a soma dos itens. Confirmar e salvar itens grava tudo; Cancelar deixa o documento como "Lido, falta revisar".
+
+Ler com IA de novo: refaz a leitura. Um documento já confirmado continua confirmado.
+
+Exportar para o Financeiro: só para documento confirmado com líquido maior que zero. Abre um diálogo com a data do pagamento, o banco ou cartão (os que você já tem no Controle Financeiro), credor, devedor e a categoria de cada item. Ao confirmar, cria no Controle Financeiro um lançamento já pago, com o líquido como valor e um item por linha do contracheque (descontos negativos). Exportar de novo apaga o lançamento anterior e cria outro. Esta função precisa de internet e de acesso ao módulo Financeiro.
+
+Excluir: remove o documento e os itens dele (Delete na lista também). O arquivo PDF continua guardado no servidor.
+
+# Contracheques originais (Alt+4)
+Lista os PDFs enviados. Abrir baixa o arquivo na primeira vez e abre no seu leitor de PDF; depois usa a cópia deste computador. Salvar cópia grava o PDF onde você escolher.
+
+# Configurações (Alt+5)
+Escolha a seção na caixa "Seção" e use Novo, Editar e Excluir.
+Salário-base: cada novo valor vale a partir da data informada.
+Valores por evento: valor de cada rubrica recorrente de valor fixo, como a refeição.
+Parâmetros de cálculo: percentuais e valores usados nas regras.
+Rubricas: o catálogo de rubricas, com a categoria genérica.
+Categorias no Financeiro: para cada categoria genérica, a categoria que o Controle Financeiro deve usar na exportação. Deixe vazio para não sugerir.
+Tabelas oficiais (INSS e IRRF): só para consulta.
+
+# Sincronização e uso sem internet
+Tudo o que você faz é gravado na hora neste computador e entra numa fila de envio. Com internet, o programa envia a fila em ordem e depois baixa as alterações do site, a cada poucos minutos e quando você pede com F5. Se o servidor recusar um item, o restante fica na fila e o programa avisa. Sair da conta (Desconectar) não apaga os dados.

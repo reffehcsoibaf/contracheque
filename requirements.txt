@@ -1,0 +1,5 @@
+wxPython>=4.3
+accessible_output2
+pytest
+pyinstaller
+comtypes>=1.4
