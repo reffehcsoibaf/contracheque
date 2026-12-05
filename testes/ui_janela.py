@@ -221,8 +221,41 @@ def formulario():
         pass
     conferir(dlg.resultado.get("n") == 1234.5 and dlg.resultado.get("m") == "2026-12-01"
              and dlg.resultado.get("e") == "b", "valores convertidos: %r" % dlg.resultado)
+    campo_data(dlg)
     f.Destroy()
     del app
+
+
+def campo_data(dlg):
+    """Campo de data como no Controle Financeiro: barras sozinhas, setas rolam, fala."""
+    from contracheque.campo_data import CampoData
+
+    class Fala:
+        ditas = []
+
+        def falar(self, texto, interromper=False):
+            self.ditas.append(texto)
+
+    fala = Fala()
+    campo = CampoData(dlg, "", fala)
+    for digito in "25102026":
+        campo.SetInsertionPointEnd()
+        campo.WriteText(digito)
+    conferir(campo.GetValue() == "25/10/2026", "data: barras entram sozinhas: %r" % campo.GetValue())
+    conferir(fala.ditas and fala.ditas[-1] == "25 de outubro de 2026, domingo",
+             "data: completa é falada por extenso: %r" % fala.ditas)
+    campo.rolar(1)
+    conferir(campo.GetValue() == "26/10/2026", "data: seta para cima soma um dia")
+    campo.mudar_parte(1)
+    campo.rolar(-1)
+    conferir(campo.GetValue() == "26/09/2026", "data: seta para a direita muda para o mês")
+    campo.ChangeValue("251026")
+    campo.ProcessWindowEvent(wx.FocusEvent(wx.wxEVT_KILL_FOCUS))
+    conferir(campo.GetValue() == "25/10/2026", "data: 251026 ganha o formato completo ao sair")
+    campo.ChangeValue("")
+    campo.rolar(1)
+    conferir(campo.GetValue() == __import__("datetime").date.today().strftime("%d/%m/%Y"),
+             "data: vazio rola a partir de hoje")
 
 
 class NuvemDocs:

@@ -11,6 +11,9 @@ Alt+1 a Alt+5 vão direto para cada aba.
 Ctrl+Tab e Ctrl+Shift+Tab passam de aba em aba.
 F1 abre este guia.
 
+Para preencher datas:
+Digite só os números, por exemplo 25102026; as barras entram sozinhas e a data é falada por extenso. Também vale 251026. Seta para cima e para baixo mudam o dia, o mês ou o ano; seta para a direita e para a esquerda escolhem qual parte. Campo vazio começa no dia de hoje. É o mesmo campo do Controle Financeiro para Windows.
+
 # Instalar, cópia portátil e atualizar
 Ao abrir o arquivo baixado, a primeira tela tem os botões Instalar, Cópia portátil, Guia de uso e Fechar.
 

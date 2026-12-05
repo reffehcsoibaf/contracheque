@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import wx
 
 from contracheque import formatos
+from contracheque.campo_data import CampoData
 
 
 @dataclass
@@ -83,12 +84,14 @@ class Formulario(wx.Dialog):
                  "data": formatos.texto_data,
                  "mes": formatos.texto_mes}.get(c.tipo, lambda v: v or "")(c.valor)
         estilo = wx.TE_MULTILINE if c.tipo == "longo" else 0
+        if c.tipo == "data":
+            # Igual ao Controle Financeiro: só números, barras sozinhas, setas rolam
+            return rotulado(self, caixa, rotulo,
+                            lambda: CampoData(self, str(texto), self.fala))
         campo = rotulado(self, caixa, rotulo, lambda: wx.TextCtrl(
             self, value=str(texto), style=estilo,
             size=(-1, 70) if c.tipo == "longo" else wx.DefaultSize))
-        if c.tipo == "data":
-            campo.SetHint("dd/mm/aaaa")
-        elif c.tipo == "mes":
+        if c.tipo == "mes":
             campo.SetHint("mm/aaaa")
         return campo
 

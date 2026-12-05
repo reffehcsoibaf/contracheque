@@ -2,4 +2,4 @@
 NOME = "Contracheque"
 DESENVOLVEDOR = "Fábio Scheffer Moraes"
 # ano.mes.dia.dígito; é também a tag da Release
-__version__ = "2026.11.29.0"
+__version__ = "2026.12.5.0"

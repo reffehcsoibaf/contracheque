@@ -1,3 +1,10 @@
+# Versão 2026.12.5.0
+Datas como no Controle Financeiro:
+Nos campos de data você digita só os números e as barras entram sozinhas. Ao completar a data, o leitor de tela fala por extenso, como "25 de outubro de 2026, domingo". As setas para cima e para baixo mudam o dia, o mês ou o ano, e as setas para os lados escolhem qual parte. Campo vazio começa em hoje. Digitar 251026 vira 25/10/2026 ao sair do campo.
+
+Saldo devedor:
+Fica fora da base tributável do INSS e do IRRF.
+
 # Versão 2026.11.29.0
 Primeira versão do Contracheque para Windows.
 

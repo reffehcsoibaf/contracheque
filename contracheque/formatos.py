@@ -1,4 +1,5 @@
 """Leitura e escrita de datas, meses e números como se digita no Brasil."""
+import calendar
 import datetime
 import math
 import re
@@ -89,3 +90,41 @@ def somar_meses(iso, n):
 
 def mes_atual():
     return datetime.date.today().replace(day=1).isoformat()
+
+
+DIAS_DA_SEMANA = ("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
+                  "sexta-feira", "sábado", "domingo")
+
+
+def data_por_extenso(iso):
+    """"2026-10-31" -> "31 de outubro de 2026, sábado"."""
+    data = datetime.date.fromisoformat(iso)
+    return "%d de %s de %d, %s" % (data.day, MESES[data.month - 1], data.year,
+                                   DIAS_DA_SEMANA[data.weekday()])
+
+
+def formatar_digitacao(texto):
+    """O que está sendo digitado, com as barras nos lugares: "2510" vira "25/10/"."""
+    numeros = re.sub(r"\D", "", texto)[:8]
+    saida = numeros[:2]
+    if len(numeros) >= 2:
+        saida += "/" + numeros[2:4]
+    if len(numeros) >= 4:
+        saida += "/" + numeros[4:]
+    return saida
+
+
+def avancar_meses(iso, meses):
+    """Mantém o dia quando possível; senão, o último dia do mês de destino."""
+    ano, mes, dia = (int(p) for p in iso[:10].split("-"))
+    total = ano * 12 + (mes - 1) + meses
+    ano, mes = total // 12, total % 12 + 1
+    return "%04d-%02d-%02d" % (ano, mes, min(dia, calendar.monthrange(ano, mes)[1]))
+
+
+def rolar_data(iso, parte, passo):
+    """Parte 0 é o dia, 1 é o mês e 2 é o ano."""
+    if parte == 0:
+        return (datetime.date.fromisoformat(iso)
+                + datetime.timedelta(days=passo)).isoformat()
+    return avancar_meses(iso, passo if parte == 1 else passo * 12)
