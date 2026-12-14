@@ -406,6 +406,15 @@ class Janela(wx.Frame):
             self._formulario_lancamento(dict(l or {}, **v))
             return
         quantidade = v["quantidade"]
+        if (quantidade is None and rub
+                and rub is regras.rubrica_dias_trabalhados(self.dados["rubricas"])):
+            # Dias trabalhados sem quantidade: dias do mês − atestados − férias
+            outros = [x for x in self._lanc
+                      if x["mes_referencia"] == v["mes_referencia"]
+                      and x["id"] != (l or {}).get("id")]
+            quantidade = regras.dias_trabalhados(
+                outros, self.dados["rubricas"], self.dados["parametros"],
+                v["mes_referencia"])
         if quantidade is None and rub and rub.get("lancamento_recorrente"):
             quantidade = 1.0
         valor = v["valor_calculado"]
@@ -435,6 +444,9 @@ class Janela(wx.Frame):
         self.mes = salvo["mes_referencia"]
         self.campo_mes.ChangeValue(formatos.texto_mes(self.mes))
         self.recarregar()
+        recalculou = (self._mexe_em_dias(v["rubrica_codigo"],
+                                         (l or {}).get("rubrica_codigo"))
+                      and self._sincronizar_dias_trabalhados(self.mes))
         for n, x in enumerate(self._lanc):
             if x["id"] == salvo["id"]:
                 self.lista_lanc.Select(n)
@@ -442,9 +454,32 @@ class Janela(wx.Frame):
         self.lista_lanc.SetFocus()
         self.avisar("Lançamento %s.%s" % (
             "salvo" if l else "adicionado",
-            ' Cadastre o "valor por evento" em Configurações para calcular o '
-            "valor automaticamente." if sem_valor else ""), True)
+            (' Cadastre o "valor por evento" em Configurações para calcular o '
+             "valor automaticamente." if sem_valor else "")
+            + (" Dias trabalhados recalculados." if recalculou else "")), True)
         self.agendar_sincronizacao()
+
+    def _mexe_em_dias(self, *codigos):
+        """Algum dos códigos é de atestado ou férias (muda os dias trabalhados)?"""
+        por_codigo = {r["codigo"]: r for r in self.dados["rubricas"]}
+        return any((por_codigo.get(c) or {}).get("categoria")
+                   in regras.CATEGORIAS_AUSENCIA for c in codigos if c)
+
+    def _sincronizar_dias_trabalhados(self, mes):
+        """Recalcula o lançamento de dias trabalhados do mês (30 − atestados
+        − férias, valor = salário ÷ 30 × dias). Devolve True se mudou algo."""
+        sal = resumos.salario_atual(self.dados["salarios"])
+        ajuste = regras.ajuste_dias_trabalhados(
+            mes, self.banco.listar(L, mes_referencia=mes), self.dados["rubricas"],
+            self.dados["parametros"], float(sal["valor"]) if sal else None)
+        if ajuste is None:
+            return False
+        try:
+            self.banco.salvar(L, ajuste)
+        except MesConfirmado:
+            return False
+        self.recarregar()
+        return True
 
     @seguro
     def _excluir_lancamento(self, _evt=None):
@@ -462,8 +497,11 @@ class Janela(wx.Frame):
             return
         self.banco.excluir(L, l["id"])
         self.recarregar()
+        recalculou = (self._mexe_em_dias(l.get("rubrica_codigo"))
+                      and self._sincronizar_dias_trabalhados(l["mes_referencia"]))
         self.lista_lanc.SetFocus()
-        self.avisar("Lançamento excluído.", True)
+        self.avisar("Lançamento excluído.%s" % (
+            " Dias trabalhados recalculados." if recalculou else ""), True)
         self.agendar_sincronizacao()
 
     @seguro

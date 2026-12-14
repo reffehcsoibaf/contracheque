@@ -1,3 +1,10 @@
+# Versão 2026.12.14.0
+Dias trabalhados automáticos:
+Ao lançar ou excluir um atestado ou férias, o lançamento de Salário do mês é recalculado sozinho: 30 dias menos os dias de atestado e férias, e o valor é o salário dividido por 30 vezes esses dias. Atestado, falta e refeição industrial também calculam o valor sozinhos pela quantidade.
+
+Meses confirmados:
+Continuam somente leitura, sem recálculo.
+
 # Versão 2026.12.5.0
 Datas como no Controle Financeiro:
 Nos campos de data você digita só os números e as barras entram sozinhas. Ao completar a data, o leitor de tela fala por extenso, como "25 de outubro de 2026, domingo". As setas para cima e para baixo mudam o dia, o mês ou o ano, e as setas para os lados escolhem qual parte. Campo vazio começa em hoje. Digitar 251026 vira 25/10/2026 ao sair do campo.

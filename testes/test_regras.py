@@ -89,3 +89,47 @@ def test_resumo_e_moeda():
     assert (p, d, l) == (100, 10, 90)
     assert regras.formatar_moeda(1234.5) == "R$ 1.234,50"
     assert regras.arredondar(2.675) in (2.67, 2.68)
+
+
+RUB_DIAS = [
+    dict(codigo="10Z3", tipo="provento", categoria="salario_base",
+         lancamento_recorrente=True, unidade_calculo="salario_por_dia"),
+    dict(codigo="2B05", tipo="provento", categoria="atestado_afastamento",
+         lancamento_recorrente=True, unidade_calculo="salario_por_dia"),
+    dict(codigo="MC03", tipo="provento", categoria="ferias",
+         lancamento_recorrente=True, unidade_calculo="sem_calculo"),
+    dict(codigo="MZ00", tipo="provento", categoria="ferias",
+         lancamento_recorrente=False, unidade_calculo=None),
+]
+
+
+def test_dias_trabalhados_descontam_atestado_e_ferias():
+    lancs = [dict(rubrica_codigo="2B05", quantidade=1),
+             dict(rubrica_codigo="MC03", quantidade=10),
+             dict(rubrica_codigo="MZ00", quantidade=10, valor_calculado=500)]
+    assert regras.dias_ausentes(lancs, RUB_DIAS) == 11
+    assert regras.dias_trabalhados(lancs, RUB_DIAS, []) == 19
+    # nunca negativo
+    assert regras.dias_trabalhados([dict(rubrica_codigo="MC03", quantidade=40)],
+                                   RUB_DIAS, []) == 0
+
+
+def test_ajuste_cria_e_atualiza_dias_trabalhados():
+    mes = "2026-12-01"
+    lancs = [dict(id="a", rubrica_codigo="2B05", quantidade=1)]
+    novo = regras.ajuste_dias_trabalhados(mes, lancs, RUB_DIAS, [], 3643.20)
+    assert novo["quantidade"] == 29 and novo["valor_calculado"] == 3521.76
+    assert "id" not in novo and novo["rubrica_codigo"] == "10Z3"
+    lancs.append(dict(id="b", rubrica_codigo="10Z3", descricao="dias trabalhados",
+                      quantidade=29, valor_calculado=3521.76))
+    assert regras.ajuste_dias_trabalhados(mes, lancs, RUB_DIAS, [], 3643.20) is None
+    lancs[0]["quantidade"] = 2
+    atual = regras.ajuste_dias_trabalhados(mes, lancs, RUB_DIAS, [], 3643.20)
+    assert atual["id"] == "b" and atual["quantidade"] == 28
+    assert atual["descricao"] == "dias trabalhados"
+
+
+def test_ajuste_nao_se_aplica_sem_configuracao_ou_salario():
+    sem = [dict(RUB_DIAS[0], lancamento_recorrente=False)] + RUB_DIAS[1:]
+    assert regras.ajuste_dias_trabalhados("2026-12-01", [], sem, [], 3000) is None
+    assert regras.ajuste_dias_trabalhados("2026-12-01", [], RUB_DIAS, [], None) is None

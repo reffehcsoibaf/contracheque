@@ -89,6 +89,61 @@ def valor_evento_recorrente(rubrica, quantidade, salario, parametros, data_ref=N
     return None
 
 
+# Dias que saem dos dias trabalhados: atestado e férias lançados com quantidade
+CATEGORIAS_AUSENCIA = ("atestado_afastamento", "ferias")
+
+
+def dias_ausentes(lancamentos, rubricas):
+    """Soma dos dias de atestado e de férias do mês: lançamentos de rubricas
+    recorrentes dessas categorias, pela quantidade."""
+    por_codigo = {r["codigo"]: r for r in rubricas}
+    total = 0.0
+    for l in lancamentos:
+        rub = por_codigo.get(l.get("rubrica_codigo"))
+        if (rub and rub.get("lancamento_recorrente")
+                and rub.get("categoria") in CATEGORIAS_AUSENCIA):
+            total += float(l.get("quantidade") or 0)
+    return total
+
+
+def rubrica_dias_trabalhados(rubricas):
+    """A rubrica de salário que calcula por dia (10Z3), ou None se ainda não
+    foi configurada como recorrente 'Salário-base ÷ dias do mês'."""
+    return next((r for r in rubricas
+                 if r.get("categoria") == "salario_base"
+                 and r.get("lancamento_recorrente")
+                 and r.get("unidade_calculo") == "salario_por_dia"), None)
+
+
+def dias_trabalhados(lancamentos, rubricas, parametros, data_ref=None):
+    """Dias do mês de referência menos atestados e férias (nunca negativo)."""
+    dias_mes = valor_parametro(parametros, "dias_mes_referencia", 30, data_ref)
+    return max(0.0, dias_mes - dias_ausentes(lancamentos, rubricas))
+
+
+def ajuste_dias_trabalhados(mes, lancamentos, rubricas, parametros, salario):
+    """Dados do lançamento de dias trabalhados do mês, recalculados, prontos
+    para gravar (inclui o `id` se o lançamento já existe); None se não se
+    aplica (rubrica não configurada ou salário não cadastrado)."""
+    rub = rubrica_dias_trabalhados(rubricas)
+    if rub is None or salario is None:
+        return None
+    dias = dias_trabalhados(lancamentos, rubricas, parametros, mes)
+    valor = valor_evento_recorrente(rub, dias, salario, parametros, mes)
+    dados = dict(mes_referencia=mes, rubrica_codigo=rub["codigo"],
+                 descricao="Dias trabalhados", quantidade=dias,
+                 valor_calculado=arredondar(valor) if valor is not None else None)
+    atual = next((l for l in lancamentos
+                  if l.get("rubrica_codigo") == rub["codigo"]), None)
+    if atual:
+        if (float(atual.get("quantidade") or 0) == dias
+                and atual.get("valor_calculado") == dados["valor_calculado"]):
+            return None
+        dados["id"] = atual["id"]
+        dados["descricao"] = atual.get("descricao") or dados["descricao"]
+    return dados
+
+
 @dataclass
 class CalculoAutomatico:
     base_bruta: float
