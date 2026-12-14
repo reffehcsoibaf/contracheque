@@ -1958,6 +1958,41 @@ function calcularValorEventoRecorrente(rub, quantidade){
   return null; // sem_calculo
 }
 
+/* ---------- Dias trabalhados automáticos (iguais a regras.py / Regras.kt) ----------
+   Dias trabalhados = dias do mês (30) − dias de atestado e férias lançados no mês.
+   O lançamento de "Salário" por dia (10Z3) é recalculado a cada mudança. */
+const CATEGORIAS_AUSENCIA = ['atestado_afastamento', 'ferias'];
+
+function rubricaMexeEmDias(codigo){
+  const r = cacheRubricas.find(x => x.codigo === codigo);
+  return !!(r && CATEGORIAS_AUSENCIA.includes(r.categoria));
+}
+
+async function sincronizarDiasTrabalhados(mesData){
+  const rub = cacheRubricas.find(r => r.categoria === 'salario_base' && r.lancamento_recorrente && r.unidade_calculo === 'salario_por_dia');
+  if(!rub || !cacheSalarioAtual) return false;
+  const { data: lancs, error } = await sb.from('contracheque_lancamentos_mes').select('*').eq('mes_referencia', mesData);
+  if(error || !lancs) return false;
+  let ausentes = 0;
+  lancs.forEach(l => {
+    const r = cacheRubricas.find(x => x.codigo === l.rubrica_codigo);
+    if(r && r.lancamento_recorrente && CATEGORIAS_AUSENCIA.includes(r.categoria)) ausentes += Number(l.quantidade || 0);
+  });
+  const dias = Math.max(0, valorParametro('dias_mes_referencia', 30, mesData) - ausentes);
+  const bruto = (Number(cacheSalarioAtual.valor) / valorParametro('dias_mes_referencia', 30, mesData)) * dias;
+  const valor = Math.round(bruto * 100) / 100;
+  const atual = lancs.find(l => l.rubrica_codigo === rub.codigo);
+  if(atual){
+    if(Number(atual.quantidade || 0) === dias && Number(atual.valor_calculado) === valor) return false;
+    const { error: e1 } = await sb.from('contracheque_lancamentos_mes').update({ quantidade: dias, valor_calculado: valor }).eq('id', atual.id);
+    return !e1;
+  }
+  const { error: e2 } = await sb.from('contracheque_lancamentos_mes').insert({
+    mes_referencia: mesData, rubrica_codigo: rub.codigo, descricao: 'Dias trabalhados', quantidade: dias, valor_calculado: valor
+  });
+  return !e2;
+}
+
 document.getElementById('lancRubrica').addEventListener('change', (ev) => {
   const codigo = ev.target.value;
   const rub = cacheRubricas.find(r => r.codigo === codigo);
@@ -2434,6 +2469,9 @@ document.getElementById('formLancamento').addEventListener('submit', async (ev) 
   document.getElementById('lancMes').value = mes;
   document.getElementById('filtroMesLancamentos').value = mes;
   document.getElementById('lancAjudaRecorrente').style.display = 'none';
+  let recalculou = false;
+  if(rubrica && rubricaMexeEmDias(rubrica)) recalculou = await sincronizarDiasTrabalhados(mesParaData(mes));
+  if(recalculou) status.textContent += ' Dias trabalhados recalculados.';
   await carregarLancamentos();
 });
 
@@ -2441,7 +2479,9 @@ document.querySelector('#tabelaLancamentos tbody').addEventListener('click', asy
   const btnExcluir = ev.target.closest('button[data-acao="excluir-lancamento"]');
   if(btnExcluir){
     if(!confirm('Excluir este lançamento?')) return;
+    const { data: alvo } = await sb.from('contracheque_lancamentos_mes').select('rubrica_codigo, mes_referencia').eq('id', btnExcluir.dataset.id).maybeSingle();
     await sb.from('contracheque_lancamentos_mes').delete().eq('id', btnExcluir.dataset.id);
+    if(alvo && rubricaMexeEmDias(alvo.rubrica_codigo)) await sincronizarDiasTrabalhados(alvo.mes_referencia);
     await carregarLancamentos();
     return;
   }
